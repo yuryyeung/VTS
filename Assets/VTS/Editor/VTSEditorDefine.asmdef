@@ -1,0 +1,16 @@
+{
+    "name": "StarlightLab.VTS.Editor",
+    "rootNamespace": "",
+    "references": [
+        "GUID:b5c6140e1888b0744a01c14d9574fd21"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,8 @@
+sensitivity 3
+bind "w" "forward"
+bind "a" "left"
+bind "s" "backward"
+bind "d" "right"
+bind "e" "use"
+bind "`" "terminal"
+bind "1" "spawn Cube"
