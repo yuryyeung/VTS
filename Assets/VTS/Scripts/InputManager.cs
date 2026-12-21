@@ -40,7 +40,7 @@ namespace StarlightLab.VTS
                     {
                         _currentInputs[inputIndex].parse = InputParse.None;
                     }
-                    else if (Input.GetKey(bind.key))
+                    else if (VTSInput.GetKey(bind.key))
                     {
                         switch (_currentInputs[inputIndex].parse)
                         {
@@ -57,7 +57,7 @@ namespace StarlightLab.VTS
 
                         }
                     }
-                    else if (Input.GetKeyUp(bind.key))
+                    else if (VTSInput.GetKeyUp(bind.key))
                     {
                         if (inputIndex != -1)
                         {
@@ -67,7 +67,7 @@ namespace StarlightLab.VTS
                 }
                 else
                 {
-                    if (Input.GetKey(bind.key))
+                    if (VTSInput.GetKey(bind.key))
                     {
                         var currentInput = new ActParam { act = bind.act, parse = InputParse.Down, value = bind.value };
                         _currentInputs.Add(currentInput);
@@ -76,7 +76,7 @@ namespace StarlightLab.VTS
                             TerminalProcess.Instance.Process(currentInput.act);
                         }
                     }
-                    else if (Input.GetKeyUp(bind.key))
+                    else if (VTSInput.GetKeyUp(bind.key))
                     {
                         if (inputIndex != -1)
                         {

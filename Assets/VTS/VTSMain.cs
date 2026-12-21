@@ -9,6 +9,10 @@ namespace StarlightLab.VTS
         void Awake()
         {
             DontDestroyOnLoad(this);
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+           this.AddComponent<InputSystemUIInputModule>();
+#endif
+
             TerminalProcess.Init();
             _promptUI.LoadUI();
 

@@ -23,12 +23,24 @@ namespace StarlightLab.VTS
             Load();
             TerminalProcess.Instance.Register("bind", (x) =>
             {
-                TryApply(x);
-                Save();
+                if (x.Length < 3)
+                {
+                    Debug.LogWarning("bind {keycode} {action}    // Bind Key to do specific action");
+                }
+                else
+                {
+                    TryApply(x);
+                    Save();
+                }
             }, helpLog: "bind {keycode} {action}    // Bind Key to do specific action");
 
             TerminalProcess.Instance.Register("unbind", (x) =>
             {
+                if (x.Length < 2)
+                {
+                    Debug.LogWarning("unbind {keycode}    // Unbind keycode");
+                    return;
+                }
                 var key = (KeyCode)System.Enum.Parse(typeof(KeyCode), Keybind.MapCustomKeyName(x[1]), true); ;
                 var keybinded = _keybinds.FirstOrDefault(x => x.key == key);
                 if (keybinded != null)

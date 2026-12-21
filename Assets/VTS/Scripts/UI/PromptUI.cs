@@ -46,7 +46,7 @@ namespace StarlightLab.VTS
         void Update()
         {
             if (InterfaceStatus.Current != InterfaceStatus.Status.Typing) return;
-            if (Input.GetKeyDown(KeyCode.Return))
+            if (VTSInput.GetKeyDown(KeyCode.Return))
             {
                 EnterAction();
             }
@@ -62,7 +62,15 @@ namespace StarlightLab.VTS
         void EnterAction()
         {
             if (string.IsNullOrEmpty(_inputField.text)) return;
-            TerminalProcess.Instance.Process(_inputField.text, true);
+            string[] inputText = _inputField.text.Split(' ');
+            if (TerminalProcess.Instance.Contains(inputText[0]))
+            {
+                TerminalProcess.Instance.Process(_inputField.text, true);
+            }
+            else
+            {
+                Debug.Log(_inputField.text);
+            }
             _inputField.text = string.Empty;
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace StarlightLab.VTS
@@ -17,7 +18,11 @@ namespace StarlightLab.VTS
             Instance = new SpawnerProcess();
             TerminalProcess.Instance.Register(
                 "spawn",
-                (x) => Instance.Spawn(x[1], Camera.main),
+                (x) =>
+                {
+                    if (x.Length > 1) Instance.Spawn(x[1], Camera.main);
+                    Debug.LogWarning("spawn {Primitive / Resources Path}    // Spawn Object");
+                },
                 helpLog: "spawn {Primitive / Resources Path}    // Spawn Object");
         }
 
