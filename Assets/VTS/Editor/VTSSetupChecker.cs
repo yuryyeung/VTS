@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,6 +14,7 @@ namespace StarlightLab.VTS.Editor
     {
         private const string VtsAsmdefPath = "Assets/VTS/Scripts/VTSDefine.asmdef";
         private const string InputSystemAsmRef = "Unity.InputSystem";
+        private const string InputSystemDefineSymbol = "VTS_INPUT_SYSTEM";
 
         private Vector2 _scroll;
 
@@ -76,6 +78,7 @@ namespace StarlightLab.VTS.Editor
 
             string json = File.ReadAllText(VtsAsmdefPath);
             bool hasInputSystemRef = HasAsmdefReference(json, InputSystemAsmRef);
+            bool hasDefineSymbol = HasScriptingDefineSymbol(InputSystemDefineSymbol);
 
 #if ENABLE_INPUT_SYSTEM
             if (!hasInputSystemRef)
@@ -87,6 +90,7 @@ namespace StarlightLab.VTS.Editor
                 if (GUILayout.Button("Add Unity.InputSystem Reference to VTSDefine.asmdef"))
                 {
                     TryAddAsmdefReference(VtsAsmdefPath, InputSystemAsmRef);
+                    TryAddScriptingDefineSymbol(InputSystemDefineSymbol);
                 }
             }
             else
@@ -96,18 +100,22 @@ namespace StarlightLab.VTS.Editor
                 EditorGUI.BeginDisabledGroup(true);
                 GUILayout.Button("Unity.InputSystem Already Added");
                 EditorGUI.EndDisabledGroup();
+                if (!hasDefineSymbol && GUILayout.Button($"Add {InputSystemDefineSymbol} Symbol"))
+                {
+                    TryAddScriptingDefineSymbol(InputSystemDefineSymbol);
+                }
             }
 #else
-    EditorGUILayout.HelpBox(
-        hasInputSystemRef
-            ? "Input System is not enabled, but asmdef still references Unity.InputSystem. Remove it if the package is absent in this project."
-            : "Input System is not enabled; asmdef references look good.",
-        hasInputSystemRef ? MessageType.Warning : MessageType.Info);
+            EditorGUILayout.HelpBox(
+                hasInputSystemRef
+                    ? "Input System is not enabled, but asmdef still references Unity.InputSystem. Remove it if the package is absent in this project."
+                    : "Input System is not enabled; asmdef references look good.",
+                hasInputSystemRef ? MessageType.Warning : MessageType.Info);
 
-    if (hasInputSystemRef && GUILayout.Button("Remove Unity.InputSystem Reference"))
-    {
-        TryRemoveAsmdefReference(VtsAsmdefPath, InputSystemAsmRef);
-    }
+            if (hasInputSystemRef && GUILayout.Button("Remove Unity.InputSystem Reference"))
+            {
+                TryRemoveAsmdefReference(VtsAsmdefPath, InputSystemAsmRef);
+            }
 #endif
         }
 
@@ -155,6 +163,46 @@ namespace StarlightLab.VTS.Editor
 
             File.WriteAllText(path, updatedJson);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+
+        private static NamedBuildTarget GetCurrentNamedBuildTarget()
+        {
+            BuildTarget activeTarget = EditorUserBuildSettings.activeBuildTarget;
+            BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(activeTarget);
+            return NamedBuildTarget.FromBuildTargetGroup(group);
+        }
+
+        private static bool HasScriptingDefineSymbol(string symbol)
+        {
+            NamedBuildTarget target = GetCurrentNamedBuildTarget();
+            string defines = PlayerSettings.GetScriptingDefineSymbols(target);
+            return defines
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Any(s => string.Equals(s, symbol, StringComparison.Ordinal));
+        }
+
+        private static void TryAddScriptingDefineSymbol(string symbol)
+        {
+            if (string.IsNullOrWhiteSpace(symbol)) return;
+
+            NamedBuildTarget target = GetCurrentNamedBuildTarget();
+            var symbols = PlayerSettings.GetScriptingDefineSymbols(target)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => !string.IsNullOrEmpty(s))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            if (symbols.Contains(symbol, StringComparer.Ordinal))
+            {
+                Debug.Log($"[VTSSetupChecker] Symbol '{symbol}' already exists.");
+                return;
+            }
+
+            symbols.Add(symbol);
+            PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", symbols));
+            Debug.Log($"[VTSSetupChecker] Added symbol '{symbol}' to {target.TargetName}.");
         }
 
         private static void TryRemoveAsmdefReference(string path, string referenceName)
