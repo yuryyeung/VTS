@@ -12,6 +12,7 @@ namespace StarlightLab.VTS
         {
             if (Instance != null)
             {
+                Debug.Log("What");
                 return;
             }
 
@@ -21,7 +22,7 @@ namespace StarlightLab.VTS
                 (x) =>
                 {
                     if (x.Length > 1) Instance.Spawn(x[1], Camera.main);
-                    Debug.LogWarning("spawn {Primitive / Resources Path}    // Spawn Object");
+                    else Debug.LogWarning("spawn {Primitive / Resources Path}    // Spawn Object");
                 },
                 helpLog: "spawn {Primitive / Resources Path}    // Spawn Object");
         }
@@ -66,6 +67,12 @@ namespace StarlightLab.VTS
             }
 
             gameObject.transform.position = spawnPos;
+        }
+
+        public void Exit()
+        {
+            TerminalProcess.Instance.Unregister("spawn");
+            Instance = null;
         }
     }
 }

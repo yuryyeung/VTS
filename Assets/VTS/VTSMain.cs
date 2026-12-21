@@ -5,6 +5,7 @@ namespace StarlightLab.VTS
     public class VTSMain : MonoBehaviour
     {
         [SerializeField] private PromptUI _promptUI;
+        [SerializeField] private bool _isDefaultActive = true;
 
         void Awake()
         {
@@ -12,6 +13,7 @@ namespace StarlightLab.VTS
 
             TerminalProcess.Init();
             _promptUI.LoadUI();
+            _promptUI.gameObject.SetActive(_isDefaultActive);
 
             ConfigManager.Init();
             SpawnerProcess.Init();
@@ -26,6 +28,7 @@ namespace StarlightLab.VTS
         void OnApplicationQuit()
         {
             _promptUI.ExitUI();
+            SpawnerProcess.Instance.Exit();
             ConfigManager.Instance.Exit();
             TerminalProcess.Instance.Exit();
             Destroy(this);

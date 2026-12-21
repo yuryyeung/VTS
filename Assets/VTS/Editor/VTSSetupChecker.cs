@@ -68,7 +68,7 @@ namespace StarlightLab.VTS.Editor
 
         private void DrawAsmdefSection()
         {
-            EditorGUILayout.LabelField("2. Assembly Definition References", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("2. Assembly Definition References & Symbols", EditorStyles.boldLabel);
 
             if (!File.Exists(VtsAsmdefPath))
             {
@@ -87,7 +87,7 @@ namespace StarlightLab.VTS.Editor
                     "Input System is enabled, but VTSDefine.asmdef does not reference Unity.InputSystem yet (this may cause CS0234 or runtime errors).",
                     MessageType.Warning);
 
-                if (GUILayout.Button("Add Unity.InputSystem Reference to VTSDefine.asmdef"))
+                if (GUILayout.Button("Add Unity.InputSystem Reference & Symbol"))
                 {
                     TryAddAsmdefReference(VtsAsmdefPath, InputSystemAsmRef);
                     TryAddScriptingDefineSymbol(InputSystemDefineSymbol);
@@ -95,16 +95,28 @@ namespace StarlightLab.VTS.Editor
             }
             else
             {
+                if (!hasDefineSymbol)
+                {
+                    if (GUILayout.Button($"Add {InputSystemDefineSymbol} Symbol"))
+                    {
+                        TryAddScriptingDefineSymbol(InputSystemDefineSymbol);
+                    }
+                }
+                else
+                {
+                    EditorGUI.BeginDisabledGroup(true);
+                    GUILayout.Button($"{InputSystemDefineSymbol} Symbol Already Added");
+                    EditorGUI.EndDisabledGroup();
+                }
+
                 EditorGUILayout.HelpBox("VTSDefine.asmdef already references Unity.InputSystem.", MessageType.Info);
 
                 EditorGUI.BeginDisabledGroup(true);
                 GUILayout.Button("Unity.InputSystem Already Added");
                 EditorGUI.EndDisabledGroup();
-                if (!hasDefineSymbol && GUILayout.Button($"Add {InputSystemDefineSymbol} Symbol"))
-                {
-                    TryAddScriptingDefineSymbol(InputSystemDefineSymbol);
-                }
+
             }
+
 #else
             EditorGUILayout.HelpBox(
                 hasInputSystemRef
@@ -115,6 +127,11 @@ namespace StarlightLab.VTS.Editor
             if (hasInputSystemRef && GUILayout.Button("Remove Unity.InputSystem Reference"))
             {
                 TryRemoveAsmdefReference(VtsAsmdefPath, InputSystemAsmRef);
+            }
+
+            if (hasDefineSymbol && GUILayout.Button($"Remove {InputSystemDefineSymbol} Symbol"))
+            {
+                TryRemoveScriptingDefineSymbol(InputSystemDefineSymbol);
             }
 #endif
         }
@@ -137,7 +154,7 @@ namespace StarlightLab.VTS.Editor
             string json = File.ReadAllText(path);
             if (HasAsmdefReference(json, referenceName))
             {
-                RepaintOrNotify($"'{referenceName}' is already in references.");
+                Debug.Log($"[VTSSetupChecker] '{referenceName}' is already in references.");
                 return;
             }
 
@@ -160,6 +177,32 @@ namespace StarlightLab.VTS.Editor
                 if (lastBrace < 0) return;
                 updatedJson = json.Insert(lastBrace, $",\n  \"references\": [\n    \"{referenceName}\"\n  ]\n");
             }
+
+            File.WriteAllText(path, updatedJson);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+
+        private static void TryRemoveAsmdefReference(string path, string referenceName)
+        {
+            string json = File.ReadAllText(path);
+            if (!HasAsmdefReference(json, referenceName)) return;
+
+            var match = Regex.Match(json, "(\"references\"\\s*:\\s*\\[)(.*?)(\\])", RegexOptions.Singleline);
+            if (!match.Success) return;
+
+            var kept = Regex.Matches(match.Groups[2].Value, "\"([^\"]+)\"")
+                .Cast<Match>()
+                .Select(m => m.Groups[1].Value.Trim())
+                .Where(r => !string.Equals(r, referenceName, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            string newInner = kept.Count == 0
+                ? ""
+                : "\n    " + string.Join(",\n    ", kept.Select(r => $"\"{r}\"")) + "\n  ";
+
+            string updatedJson = json.Remove(match.Index, match.Length)
+                .Insert(match.Index, $"{match.Groups[1].Value}{newInner}{match.Groups[3].Value}");
 
             File.WriteAllText(path, updatedJson);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
@@ -205,35 +248,20 @@ namespace StarlightLab.VTS.Editor
             Debug.Log($"[VTSSetupChecker] Added symbol '{symbol}' to {target.TargetName}.");
         }
 
-        private static void TryRemoveAsmdefReference(string path, string referenceName)
+        private static void TryRemoveScriptingDefineSymbol(string symbol)
         {
-            string json = File.ReadAllText(path);
-            if (!HasAsmdefReference(json, referenceName)) return;
+            if (string.IsNullOrWhiteSpace(symbol)) return;
 
-            var match = Regex.Match(json, "(\"references\"\\s*:\\s*\\[)(.*?)(\\])", RegexOptions.Singleline);
-            if (!match.Success) return;
-
-            var kept = Regex.Matches(match.Groups[2].Value, "\"([^\"]+)\"")
-                .Cast<Match>()
-                .Select(m => m.Groups[1].Value.Trim())
-                .Where(r => !string.Equals(r, referenceName, StringComparison.OrdinalIgnoreCase))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+            NamedBuildTarget target = GetCurrentNamedBuildTarget();
+            var symbols = PlayerSettings.GetScriptingDefineSymbols(target)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => !string.Equals(s, symbol, StringComparison.Ordinal))
+                .Distinct(StringComparer.Ordinal)
                 .ToList();
 
-            string newInner = kept.Count == 0
-                ? ""
-                : "\n    " + string.Join(",\n    ", kept.Select(r => $"\"{r}\"")) + "\n  ";
-
-            string updatedJson = json.Remove(match.Index, match.Length)
-                .Insert(match.Index, $"{match.Groups[1].Value}{newInner}{match.Groups[3].Value}");
-
-            File.WriteAllText(path, updatedJson);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-        }
-
-        private static void RepaintOrNotify(string message)
-        {
-            Debug.Log($"[VTSSetupChecker] {message}");
+            PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", symbols));
+            Debug.Log($"[VTSSetupChecker] Removed symbol '{symbol}' from {target.TargetName}.");
         }
 
         private void DrawEventSystemSection()
@@ -318,44 +346,6 @@ namespace StarlightLab.VTS.Editor
             if (go.GetComponent<StandaloneInputModule>() == null)
                 go.AddComponent<StandaloneInputModule>();
 #endif
-        }
-
-        private static void AddAsmdefReference(string path, string referenceName)
-        {
-            var data = JsonUtility.FromJson<AsmdefData>(File.ReadAllText(path));
-            data.references ??= Array.Empty<string>();
-            if (!data.references.Contains(referenceName))
-            {
-                data.references = data.references.Append(referenceName).ToArray();
-                File.WriteAllText(path, JsonUtility.ToJson(data, true));
-                AssetDatabase.ImportAsset(path);
-            }
-        }
-
-        private static void RemoveAsmdefReference(string path, string referenceName)
-        {
-            var data = JsonUtility.FromJson<AsmdefData>(File.ReadAllText(path));
-            if (data.references == null) return;
-            data.references = data.references.Where(r => r != referenceName).ToArray();
-            File.WriteAllText(path, JsonUtility.ToJson(data, true));
-            AssetDatabase.ImportAsset(path);
-        }
-
-        [Serializable]
-        private class AsmdefData
-        {
-            public string name;
-            public string rootNamespace;
-            public string[] references;
-            public string[] includePlatforms;
-            public string[] excludePlatforms;
-            public bool allowUnsafeCode;
-            public bool overrideReferences;
-            public string[] precompiledReferences;
-            public bool autoReferenced = true;
-            public string[] defineConstraints;
-            public string[] versionDefines;
-            public bool noEngineReferences;
         }
     }
 }
