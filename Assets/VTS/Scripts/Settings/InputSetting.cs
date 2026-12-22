@@ -49,6 +49,19 @@ namespace StarlightLab.VTS
                     Save();
                 }
             }, helpLog: "unbind {keycode}    // Unbind keycode");
+
+            TerminalProcess.Instance.Register("sensitivity", (x) =>
+            {
+                if (float.TryParse(x[1], out _))
+                {
+                    TryApply(x);
+                    Save();
+                }
+                else
+                {
+                    Debug.LogWarning("sensitivity {Sensitivity Value (float)}    // Sensitivity Setting");
+                }
+            }, helpLog: "sensitivity {Sensitivity Value (float)}    // Sensitivity Setting");
         }
 
         public void Load()
@@ -98,9 +111,9 @@ namespace StarlightLab.VTS
         {
             if (string.IsNullOrEmpty(FilePath)) return;
             var lines = new List<string>()
-        {
-            $"sensitivity {Sensitivity}"
-        };
+            {
+                $"sensitivity {Sensitivity}"
+            };
 
             foreach (var bind in _keybinds)
             {

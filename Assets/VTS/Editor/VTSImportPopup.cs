@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -60,3 +61,4 @@ namespace StarlightLab.VTS.Editor
         }
     }
 }
+#endif

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace StarlightLab.VTS
 {
     public class InterfaceStatus
