@@ -1,214 +1,359 @@
-# VTS (Unity Terminal & Config System) — README
+<p align="center">
+  <img src="logo.png" width="96" alt="VTS Logo" />
+</p>
 
-[中文](#中文) | [English](#English) | [日本語](#日本語)
+# VTS — Unity Terminal & Config System
 
----
+**VTS** (`StarlightLab.VTS`) is a lightweight runtime command terminal, config parser, input-binding layer, and Play Mode editor utility for Unity.
 
-## 中文
+It was inspired by the built-in developer consoles found in classic **Valve** titles and **Doom**. Having a fast, reliable way to inspect logs, tweak values, bind actions, and spawn test objects at runtime is invaluable during development — VTS was built for that purpose and is currently used in my **Backrooms** project.
 
-**VTS**（`StarlightLab.VTS`）是一套給 Unity 專案使用的執行期指令終端、設定檔解析與 Play Mode 編輯器工具，整合了 `VTSMain` 啟動流程、`ConfigManager` / `ISetting` 設定管理、`InputManager` 按鍵與數值綁定、`TerminalProcess` 指令系統與 `PromptUI` 介面。
-
-### 目錄結構
-
-* `VTSMain.cs`：VTS 入口與生命週期協調
-* `Editor/`：`VTSTerminalConfigWindow.cs`（Play Mode 用的 Prompt 執行與 Bind 檢視視窗）與 `VTSEditorDefine.asmdef`
-* `Scripts/`：`ConfigManager.cs`、`ConfigLineTokenizer.cs`、`InputManager.cs`、`SpawnerProcess.cs`、`TerminalProcess.cs`、`VTSDefine.asmdef`
-* `Scripts/Parameters/`：`InterfaceStatus.cs`、`Keybind.cs`、`Valuebind.cs`
-* `Scripts/Settings/`：`ISetting.cs`、`InputSetting.cs`、`GraphicSetting.cs`
-* `Scripts/UI/`：`PromptUI.cs`、`VInputField.cs`
-* `game.config`：預設設定檔（可作為格式參考，或直接複製到 Build 輸出目錄使用）
-* `Resources/game.txt`：內建預設備援檔（供 `Resources.Load` 使用，**不建議移除**）
-* `Fonts/`、`logo.png`、`VTS.prefab`：字型、品牌圖示與預製件
-
-
-
-### 設定檔與預設檔案
-
-* **`VTS/game.config`**：預設設定檔，可直接參考或複製到發佈版 `.exe` 同一層使用。
-* **`Resources/game.txt`**：內建預設備援檔（`Resources.Load` 不吃裸 `.config` 副檔名，因此保留為 `.txt`），**不建議移除**，確保找不到外部設定檔時仍有安全預設值。
-
-
-
-### 設定檔語法
-
-支援引號感知拆解、`//` 或 `#` 註解與 `\"` 巢狀引號跳脫：
-
-```text
-bind "1" "spawn \"Dummy/Cube\""
-unbind "1"
-sensitivity 2.5
-sv_cheats 1
-
-```
-
-* **按鍵還原與綁定**：支援透過 **`bind`** 與 **`unbind`** 指令動態綁定／解除綁定按鍵；存檔還原時，`Keybind` 會將 `KeyCode` 反向映射並跳脫為設定檔格式（例如 `bind "1" "..."`）。
-
-
-### 外部資源與授權聲明（Fonts）
-
-本專案 `Fonts/` 目錄下的字型為外部取得，非本專案原創：
-
-* **字型名稱**：Conti Neue 2P (v1.0.1)，由 Mptra (`@t0klr`) 製作，基於 Press Start 2P（CodeMan38）與美咲ゴシック第2（horiharah）。
-
-
-* **授權條款**：SIL Open Font License, Version 1.1（OFL-1.1）；詳細版權聲明、保留字型名稱與完整條款請參閱 `Fonts/ContiNeue2P-otf-1.0.1/README.txt` 與 `Fonts/ContiNeue2P-otf-1.0.1/OFL.txt`。
-
-
-* **再發佈提醒**：若隨同專案或 Build 再發佈，請務必保留 `OFL.txt` 與授權聲明。
-
-
-### 使用方式
-
-1. **啟動與 UI**：將 `VTS.prefab` 或 `VTSMain` 納入場景啟動流程；遊戲內可透過 `PromptUI` 輸入指令，並使用 `help`、`clean`、`terminal`、`bind`、`unbind` 等指令。
-
-
-2. **Play Mode Editor 工具**：在 Unity 開啟 **Tools > VTS > Prompt & Binds**（僅限 Play Mode），輸入 Prompt 直接執行並檢視目前的 KeyBinds / ValueBinds 數量與項目。
-3. **Assembly Definition**：`Editor/VTSEditorDefine.asmdef` 需引用 `Scripts/VTSDefine.asmdef` 以存取 `StarlightLab.VTS` 型別。
-
-
-
-### 已知注意事項
-
-* 若要將外部 `game.config` 放在 Build 後的 `.exe` 同層，請使用 `AppContext.BaseDirectory` 或 `Application.dataPath` 推導路徑，避免單靠相對路徑 `"game.config"`。
-
+> **Language:** **English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 ---
 
-## English
+## Table of Contents
 
-**VTS** (`StarlightLab.VTS`) is a Unity runtime command terminal, config parser, and Play Mode editor utility combining `VTSMain` initialization, `ConfigManager` / `ISetting` configuration, `InputManager` bindings, `TerminalProcess` command dispatch, and `PromptUI`.
-
-### Project Layout
-
-* `VTSMain.cs`: Entry point and lifecycle coordinator
-* `Editor/`: `VTSTerminalConfigWindow.cs` (Play Mode prompt runner and bind inspector) and `VTSEditorDefine.asmdef`
-* `Scripts/`: `ConfigManager.cs`, `ConfigLineTokenizer.cs`, `InputManager.cs`, `SpawnerProcess.cs`, `TerminalProcess.cs`, `VTSDefine.asmdef`
-* `Scripts/Parameters/`: `InterfaceStatus.cs`, `Keybind.cs`, `Valuebind.cs`
-* `Scripts/Settings/`: `ISetting.cs`, `InputSetting.cs`, `GraphicSetting.cs`
-* `Scripts/UI/`: `PromptUI.cs`, `VInputField.cs`
-* `game.config`: Default config file (use as a reference or copy directly for deployment)
-* `Resources/game.txt`: Built-in fallback asset for `Resources.Load` (**do not remove**)
-* `Fonts/`, `logo.png`, `VTS.prefab`: Typography, logo asset, and prefab
-
-
-
-### Config Files & Defaults
-
-* **`VTS/game.config`**: Default config file for reference or direct copying next to the built `.exe`.
-* **`Resources/game.txt`**: Built-in fallback asset (`Resources.Load` does not support bare `.config` extensions), **recommended to keep** so a safe default exists when no external config is found.
-
-
-
-### Config Syntax
-
-Supports quote-aware tokenization, `//` or `#` comments, and `\"` escaped nested quotes:
-
-```text
-bind "1" "spawn \"Dummy/Cube\""
-unbind "1"
-sensitivity 2.5
-sv_cheats 1
-
-```
-
-* **Keybind Restoration & Binding**: Use **`bind`** and **`unbind`** commands to bind/unbind keys at runtime. When saving or reverting, `Keybind` maps `KeyCode` back to custom key names and escapes nested quotes into config lines.
-
-
-
-### External Assets & Attribution (Fonts)
-
-Fonts under `Fonts/` are third-party / external assets, not created as part of this codebase:
-
-* **Font**: Conti Neue 2P (v1.0.1) by Mptra (`@t0klr`), based on Press Start 2P (CodeMan38) and Misaki Gothic 2nd (horiharah).
-
-
-* **License**: SIL Open Font License, Version 1.1 (OFL-1.1). See `Fonts/ContiNeue2P-otf-1.0.1/README.txt` and `Fonts/ContiNeue2P-otf-1.0.1/OFL.txt` for copyright notices, reserved font names, and full terms.
-
-
-* **Redistribution**: Keep `OFL.txt` and attribution notices intact when redistributing with builds or packages.
-
-
-### Usage
-
-1. **Runtime & UI**: Wire `VTS.prefab` or `VTSMain` into startup; run commands via `PromptUI` (including `help`, `clean`, `terminal`, `bind`, `unbind`).
-
-
-2. **Play Mode Editor Window**: Open **Tools > VTS > Prompt & Binds** during Play Mode to execute prompts and inspect active KeyBinds / ValueBinds.
-3. **Assembly References**: Ensure `Editor/VTSEditorDefine.asmdef` references `Scripts/VTSDefine.asmdef` to access `StarlightLab.VTS` types.
-
-
-
-### Notes & Caveats
-
-* To locate `game.config` next to a built `.exe`, resolve from `AppContext.BaseDirectory` or `Application.dataPath` rather than relying on a bare relative path `"game.config"`.
-
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [InputManager (`bind` & `unbind`)](#inputmanager-bind--unbind)
+- [VTS Terminal](#vts-terminal)
+- [ConfigManager & Adding New Settings](#configmanager--adding-new-settings)
+- [Editor Utilities](#editor-utilities)
+- [Known Notes & Caveats](#known-notes--caveats)
+- [Third-Party Assets & Attribution](#third-party-assets--attribution)
+- [Documentation Credit](#documentation-credit)
 
 ---
 
-## 日本語
-
-**VTS**（`StarlightLab.VTS`）は、Unity 向けのランタイムコマンド端末、設定ファイルパーサー、および Play Mode 用エディタツールです。`VTSMain`、`ConfigManager` / `ISetting`、`InputManager`、`TerminalProcess`、`PromptUI` を統合しています。
-
-### ディレクトリ構成
-
-* `VTSMain.cs`：エントリーポイントとライフサイクル制御
-* `Editor/`：`VTSTerminalConfigWindow.cs`（Play Mode 用のプロンプト実行・Bind 確認ウィンドウ）、`VTSEditorDefine.asmdef`
-* `Scripts/`：`ConfigManager.cs`、`ConfigLineTokenizer.cs`、`InputManager.cs`、`SpawnerProcess.cs`、`TerminalProcess.cs`、`VTSDefine.asmdef`
-* `Scripts/Parameters/`：`InterfaceStatus.cs`、`Keybind.cs`、`Valuebind.cs`
-* `Scripts/Settings/`：`ISetting.cs`、`InputSetting.cs`、`GraphicSetting.cs`
-* `Scripts/UI/`：`PromptUI.cs`、`VInputField.cs`
-* `game.config`：デフォルト設定ファイル（参考用、またはそのままコピーして利用可能）
-* `Resources/game.txt`：`Resources.Load` 用の内蔵フォールバック（**削除非推奨**）
-* `Fonts/`、`logo.png`、`VTS.prefab`：フォント、ロゴ、プレハブ
-
-
-
-### 設定ファイルとデフォルト
-
-* **`VTS/game.config`**：デフォルト設定ファイル。参考用、またはビルド後の `.exe` と同じ階層にそのままコピーして使えます。
-* **`Resources/game.txt`**：内蔵フォールバック（`Resources.Load` は `.config` 拡張子を扱えないため `.txt` で保持）。外部設定が見つからない場合に備え、**削除せず残すことを推奨**します。
-
-
-
-### 設定ファイル構文
-
-引用符を考慮したトークン分割、`//` / `#` コメント、`\"` によるネスト引用符のエスケープに対応します。
+## Project Structure
 
 ```text
-bind "1" "spawn \"Dummy/Cube\""
-unbind "1"
-sensitivity 2.5
-sv_cheats 1
-
+VTS/
+├── VTS.prefab                        # Drop-in prefab with VTSMain & PromptUI
+├── VTSMain.cs                        # Entry point and lifecycle coordinator
+├── logo.png                          # VTS logo
+├── game.config                       # Default config template (copy next to your build .exe)
+├── Resources/
+│   └── game.txt                      # Built-in fallback config for Resources.Load (do not remove)
+├── Fonts/
+│   └── ContiNeue2P-otf-1.0.1/        # Third-party bitmap font + OFL-1.1 license
+├── Editor/
+│   ├── VTSEditorDefine.asmdef        # Editor assembly definition (StarlightLab.VTS.Editor)
+│   ├── VTSImportPopup.cs             # One-time setup checker popup on import
+│   ├── VTSSetupChecker.cs            # Input backend, asmdef, EventSystem & config validator
+│   └── VTSTerminalConfigWindow.cs    # Play Mode prompt runner & bind inspector
+└── Scripts/
+    ├── VTSDefine.asmdef              # Runtime assembly definition (StarlightLab.VTS)
+    ├── ConfigManager.cs              # Manages ISetting categories and lifecycle
+    ├── ConfigLineTokenizer.cs        # Quote-aware parser with comment & escape support
+    ├── InputManager.cs               # Polls keybinds, tracks InputParse states, triggers commands
+    ├── VTSInput.cs                   # Abstraction over Legacy & New Input System
+    ├── TerminalProcess.cs            # Command registry, dispatcher & Unity log capture
+    ├── SpawnerProcess.cs             # Built-in `spawn` command for primitives & Resources prefabs
+    ├── Parameters/
+    │   ├── InterfaceStatus.cs        # UI/cursor mode state (Running / Pause / Typing)
+    │   ├── Keybind.cs                # Key name mapping, escaping & config serialization
+    │   └── Valuebind.cs              # Float parameter record & config serialization
+    ├── Settings/
+    │   ├── ISetting.cs               # Interface for pluggable config categories
+    │   ├── InputSetting.cs           # Keybinds & mouse sensitivity (`game.config`)
+    │   └── GraphicSetting.cs         # WIP scaffold for graphics settings (`graphics.config`)
+    └── UI/
+        ├── PromptUI.cs               # In-game terminal panel & log viewer
+        └── VInputField.cs            # InputField subclass emitting onSelect / onDeselect
 ```
 
-* **キーバインドの復元・管理**：**`bind`** と **`unbind`** コマンドで実行時にキーの割り当て・解除を行います。保存・復元時は、`Keybind` が `KeyCode` をカスタムキー名へ逆変換し、エスケープ処理を行って設定行へ戻します。
+---
 
+## Getting Started
 
+1. **Add `VTS.prefab` to your startup scene** (or attach `VTSMain` and assign its `PromptUI` reference). `VTSMain` marks itself `DontDestroyOnLoad` and initializes everything in `Awake()` in this order:
+   1. `TerminalProcess.Init()`
+   2. `_promptUI.LoadUI()` (and sets active state from `_isDefaultActive`)
+   3. `ConfigManager.Init()`
+   4. `SpawnerProcess.Init()`
+   5. `InputManager.Init()`
+2. **Run the Setup Checker** (`Tools > VTS > Setup Checker`). It also opens once automatically after import and helps verify:
+   - Active Input Backend (Legacy Input Manager, new Input System Package, or Both).
+   - `Unity.InputSystem` reference in `VTSDefine.asmdef` and the `VTS_INPUT_SYSTEM` scripting define symbol (when the new Input System is enabled).
+   - Scene `EventSystem` and its matching UI input module (`InputSystemUIInputModule` or `StandaloneInputModule`).
+   - Presence of `Assets/VTS/game.config` and `Assets/VTS/Resources/game.txt`.
+3. **Configure defaults** in `game.config` (and keep `Resources/game.txt` as the safe fallback).
+4. **Press `` ` `` (backtick)** in Play Mode (with the default config) to toggle the terminal UI.
 
-### 外部アセットとライセンス表記（Fonts）
+> **Assembly Definitions:** If you call VTS from your own asmdef, add a reference to `StarlightLab.VTS` (`Scripts/VTSDefine.asmdef`).
 
-`Fonts/` 配下のフォントは外部から取得したものであり、本ツール独自の制作物ではありません。
+---
 
-* **フォント**：Conti Neue 2P（v1.0.1）、制作：Mptra（`@t0klr`）、Press Start 2P（CodeMan38）および美咲ゴシック第2（horiharah）ベース。
+## InputManager (`bind` & `unbind`)
 
+`InputManager` bridges config-driven keybinds with both gameplay code and terminal commands.
 
-* **ライセンス**：SIL Open Font License, Version 1.1（OFL-1.1）。著作権表示、予約フォント名、全文は `Fonts/ContiNeue2P-otf-1.0.1/README.txt` および `Fonts/ContiNeue2P-otf-1.0.1/OFL.txt` を参照してください。
+### How It Works
 
+- On `InputManager.Init()`, it fetches the `"Input"` setting (`InputSetting`) from `ConfigManager.Instance` and caches the reference to `inputSetting.KeyBinds` and `inputSetting.Sensitivity`.
+- Every frame, `VTSMain.Update()` calls `InputManager.Instance.Run()`.
+- Key polling goes through `VTSInput`, which supports:
+  - **Legacy Input Manager** (`ENABLE_LEGACY_INPUT_MANAGER`)
+  - **New Input System** (`ENABLE_INPUT_SYSTEM && VTS_INPUT_SYSTEM`)
+  - **Both** simultaneously
+- Each active action is stored in `InputManager.Instance.CurrentInputs` (`List<ActParam>`) with:
+  - `act` (`string`): The bound action or command name.
+  - `parse` (`InputParse`): `None`, `Down`, `Hold`, or `Up`.
+  - `value` (`float`): Optional value carried from the `Keybind`.
+- When a bound key transitions to `InputParse.Down`, `InputManager` checks `TerminalProcess.Instance.Contains(act)` — if a matching command exists, it executes it automatically (for example, pressing `` ` `` invokes `terminal`, or pressing `1` invokes `spawn Cube`).
 
-* **再配布時の注意**：ビルドやパッケージに同梱して再配布する場合は、`OFL.txt` とライセンス表記を必ず保持してください。
+### Reading Input in Gameplay Code
 
+```csharp
+using System.Linq;
+using UnityEngine;
+using StarlightLab.VTS;
 
-### 使い方
+public class PlayerInputExample : MonoBehaviour
+{
+    void Update()
+    {
+        if (InputManager.Instance == null) return;
 
-1. **実行時と UI**：`VTS.prefab` または `VTSMain` を起動フローへ組み込み、`PromptUI` から `help`、`clean`、`terminal`、`bind`、`unbind` などのコマンドを実行します。
+        // Read mouse/look sensitivity from game.config
+        float sens = InputManager.Instance.sensitivity;
 
+        // Query an action bound via `bind "w" "forward"`
+        var forward = InputManager.Instance.CurrentInputs
+            .FirstOrDefault(x => x.act == "forward");
 
-2. **Play Mode エディタツール**：Play Mode 中に **Tools > VTS > Prompt & Binds** を開き、プロンプト実行と KeyBinds / ValueBinds の確認を行います。
-3. **アセンブリ参照**：`Editor/VTSEditorDefine.asmdef` から `Scripts/VTSDefine.asmdef` を参照してください。
+        bool isHoldingForward = forward != null &&
+            (forward.parse == InputParse.Down || forward.parse == InputParse.Hold);
 
+        if (isHoldingForward)
+        {
+            // Move forward...
+        }
+    }
+}
+```
 
+### `bind` and `unbind` Usage
 
-### 注意点
+Both commands are registered by `InputSetting` and can be used in **`game.config`** or directly inside the **VTS Terminal** at runtime. Calling either command in the terminal immediately saves the updated config.
 
-* ビルド後の `.exe` と同じ階層に `game.config` を置く場合は、相対パス `"game.config"` ではなく、`AppContext.BaseDirectory` や `Application.dataPath` からパスを解決してください。
+**Syntax:**
+
+```text
+bind "<key>" "<action or command>"
+unbind "<key>"
+```
+
+**Examples:**
+
+```text
+// Movement & interaction
+bind "w" "forward"
+bind "a" "left"
+bind "s" "backward"
+bind "d" "right"
+bind "e" "use"
+
+// Toggle the VTS terminal
+bind "`" "terminal"
+
+// Bind a command with arguments (use \" for nested quotes)
+bind "1" "spawn Cube"
+bind "2" "spawn \"Dummy/Cube\""
+
+// Mouse button
+bind "mouse1" "fire"
+
+// Rebinding the same key overwrites its previous action
+bind "1" "spawn Sphere"
+
+// Remove a key binding
+unbind "1"
+```
+
+### Supported Key Aliases (`Keybind.cs`)
+
+In addition to standard Unity `KeyCode` names (case-insensitive, e.g., `a`–`z`, `Space`, `F1`–`F12`), `Keybind` maps common Console-style aliases:
+
+| Category | Accepted Aliases |
+|---|---|
+| Navigation & Control | `esc`/`escape`, `space`, `enter`/`return`, `tab`, `backspace`/`bs`, `del`/`delete`, `ins`/`insert`, `home`, `end`, `pgup`/`pageup`, `pgdn`/`pagedown`, `capslock`, `numlock`, `scrolllock`, `print`, `pause` |
+| Arrows | `up`/`uparrow`, `down`/`downarrow`, `left`/`leftarrow`, `right`/`rightarrow` |
+| Modifiers | `shift`/`lshift`/`leftshift`, `rshift`/`rightshift`, `ctrl`/`control`/`lctrl`/`leftctrl`, `rctrl`/`rightctrl`, `alt`/`lalt`/`leftalt`, `ralt`/`rightalt` |
+| Number Row & Function | `0`–`9`, `f1`–`f12` |
+| Numpad | `kp0`–`kp9` / `keypad0`–`keypad9`, `kp_enter`, `kp_plus`, `kp_minus`, `kp_multiply`, `kp_divide`, `kp_period` |
+| Symbols | `` ` ``/`~`/`backquote`/`tilde`, `-`, `=`, `[`, `]`, `\`, `;`, `'`, `,`, `.`, `/` (and word forms) |
+| Mouse | `mouse1` (Left), `mouse2` (Right), `mouse3` (Middle) |
+
+When saving back to `game.config`, `Keybind.ToConfigLine()` converts `KeyCode` values back into short aliases (e.g., `Alpha1` → `1`, `BackQuote` → `` ` ``) and escapes nested quotes with `\"`.
+
+---
+
+## VTS Terminal
+
+The terminal combines `TerminalProcess` (command dispatch and Unity log capture) with `PromptUI` (in-game overlay) and `InterfaceStatus` (cursor & input state gating).
+
+### Features
+
+- **In-Game Overlay (`PromptUI`)**: Scrollable log output, input box, Enter & Close buttons, and Return-key submission while focused.
+- **Unity Log Mirroring**: Subscribes to `Application.logMessageReceived` to display `Debug.Log`, warnings, errors, and exceptions directly inside the console.
+  - Timestamps formatted as `[HH:mm:ss:fff]`.
+  - Color-coded by log type (yellow for warnings/asserts, red for errors/exceptions).
+  - Prefix ignore filter (defaults to ignoring `"[OVR"`).
+  - Simple 5 ms throttle to avoid flooding identical back-to-back log bursts.
+- **Quote-Aware Tokenizer (`ConfigLineTokenizer`)**: Supports quoted strings containing spaces, `\"` escaped nested quotes, and inline `//` or `#` comments.
+- **State & Cursor Management (`InterfaceStatus.Current`)**:
+  - `Running`: Cursor is **locked** (`CursorLockMode.Locked`). Only commands with `status == Running` trigger from keybinds.
+  - `Pause`: Cursor is **unlocked** (`CursorLockMode.None`). Commands up to `Pause` (such as `terminal`) can run from keybinds.
+  - `Typing`: Cursor is **unlocked**. Triggered when the prompt input field is selected; prevents `terminal` from closing the UI mid-sentence, and lets Return submit the command.
+  - Running a command directly from the prompt (`isPrompt = true`) bypasses the status gate.
+- **Dynamic Command Registration**: Any script can register or unregister custom commands at runtime.
+
+### Built-In Commands
+
+| Command | Min Status | Registered By | Description |
+|---|---|---|---|
+| `help` / `/help` / `/h` | `Running` | `TerminalProcess` | Lists commands that define a `helpLog` description, plus all active keybinds. |
+| `clean` | `Running` | `PromptUI` | Clears the visible log text in `PromptUI`. |
+| `terminal` | `Pause` | `PromptUI` | Toggles the terminal panel open/closed (ignored while `Typing`). |
+| `spawn <Primitive \| ResourcesPath>` | `Running` | `SpawnerProcess` | Spawns a Unity `PrimitiveType` (case-insensitive) or a prefab loaded via `Resources.Load<GameObject>(path)`. Places it at a 5 m forward raycast hit (offset by `hit.normal * 0.5f`), or 5 m ahead of `Camera.main`. |
+| `bind <key> <action>` | `Running` | `InputSetting` | Binds a key to an action/command and saves `game.config`. |
+| `unbind <key>` | `Running` | `InputSetting` | Removes a key binding and saves `game.config`. |
+| `sensitivity <float>` | `Running` | `InputSetting` | Sets input sensitivity and saves `game.config`. |
+| `fov` / `fps_max` | `Running` | `GraphicSetting` | WIP placeholders (not registered until `GraphicSetting` is wired into `ConfigManager`). |
+
+### Registering Custom Commands
+
+```csharp
+using UnityEngine;
+using StarlightLab.VTS;
+
+public class DebugCheats : MonoBehaviour
+{
+    void OnEnable()
+    {
+        TerminalProcess.Instance?.Register(
+            key: "echo",
+            callback: args =>
+            {
+                if (args.Length > 1)
+                    Debug.Log(args[1]);
+                else
+                    Debug.LogWarning("Usage: echo \"message\"");
+            },
+            status: InterfaceStatus.Status.Running,
+            helpLog: "echo {message}    // Print a message to the console"
+        );
+    }
+
+    void OnDisable()
+    {
+        TerminalProcess.Instance?.Unregister("echo");
+    }
+}
+```
+
+> Always pass a `helpLog` string if you want the command to show up in `help`, and unregister it when the owning object or system shuts down.
+
+---
+
+## ConfigManager & Adding New Settings
+
+`ConfigManager` holds all active `ISetting` categories and coordinates lookup, line mapping, and disposal.
+
+### How It Works
+
+- `ConfigManager.Init()` creates the singleton and adds setting modules to `_settings` (currently `new InputSetting()`).
+- `ConfigManager.Instance.GetSetting(string category, out ISetting setting)` retrieves a module by its `Category` string (e.g., `"Input"`).
+- `ConfigManager.Instance.Mapping(string[] parts, ISetting setting)` forwards tokenized config lines to `setting.TryApply(parts)`.
+- `ConfigManager.Instance.Exit()` (called in `VTSMain.OnApplicationQuit()`) calls `Dispose()` on every registered setting and clears `Instance`.
+
+### Config Files & Fallback Behavior
+
+- **`game.config`**: Default configuration file intended to sit next to your built `.exe` (or at the project root during development).
+- **`Resources/game.txt`**: Built-in fallback loaded with `Resources.Load<TextAsset>("game")` when the external `game.config` is missing. It uses a `.txt` extension because Unity's `Resources.Load` does not import bare `.config` files as `TextAsset`. **Keep this file.**
+
+**Example `game.config`:**
+
+```text
+// Comments with // or # are supported
+sensitivity 1
+bind "w" "forward"
+bind "a" "left"
+bind "s" "backward"
+bind "d" "right"
+bind "e" "use"
+bind "`" "terminal"
+bind "1" "spawn Cube"
+bind "2" "spawn Sphere"
+```
+
+### Checklist: Adding a New Setting Category
+
+When expanding VTS with new config groups (e.g., `AudioSetting`, `GameplaySetting`, or finishing `GraphicSetting`), follow these points:
+
+1. **Implement `ISetting`** (`Scripts/Settings/ISetting.cs`):
+   - `Category` — unique string ID used by `ConfigManager.GetSetting(...)`.
+   - `FilePath` — target config file path on disk.
+   - `Load()` — read lines, run `ConfigLineTokenizer.Tokenize(line)`, and pass to `TryApply(parts)`.
+   - `TryApply(string[] parts)` — validate and apply one parsed command line; return `true` if handled.
+   - `Save()` — serialize current values cleanly (ensure the parent directory exists before writing).
+   - `Dispose()` — unregister every terminal command registered by this setting.
+2. **Register it in `ConfigManager.Init()`**:
+   ```csharp
+   Instance._settings.Add(new AudioSetting());
+   ```
+   *(If you expose a typed property on `ConfigManager`, assign it here as well.)*
+3. **Resolve `FilePath` reliably**: Avoid relying on a bare relative path or `Application.absoluteURL`. Derive the directory from `AppContext.BaseDirectory` (falling back to `Directory.GetParent(Application.dataPath)?.FullName`), `Application.persistentDataPath` for writable user settings, or the project root under `#if UNITY_EDITOR`.
+4. **Provide safe defaults**: Fall back to a `Resources.Load<TextAsset>` file (`.txt`) or sensible default values if the external config file doesn't exist yet.
+5. **Validate & parse defensively**: Check `parts.Length` before indexing, use `float.TryParse` (ideally with `CultureInfo.InvariantCulture` for cross-locale `.` decimal separators), and log clear warnings on invalid arguments.
+6. **Register matching terminal commands** in the constructor with `helpLog` descriptions, call `TryApply(args)` + `Save()` when changed at runtime, and **unregister every registered command in `Dispose()`**.
+7. **Reuse `ConfigLineTokenizer`, `Keybind`, and `Valuebind`**: Keeping config syntax consistent lets every setting support quoted arguments, `\"` escapes, and `//`/`#` comments out of the box.
+8. **Optional Editor inspection**: Update `VTSTerminalConfigWindow.RefreshBinds()` if you want your new setting's `ValueBinds` displayed in **Tools > VTS > Prompt & Binds**.
+
+---
+
+## Editor Utilities
+
+All editor windows live under the `Tools > VTS` menu:
+
+- **`Tools > VTS > Prompt & Binds`**: Play Mode–only window to run commands (with a `Prompt` toggle controlling `isPrompt`) and inspect active `KeyBinds` / `ValueBinds`.
+- **`Tools > VTS > Setup Checker`**: Verifies Input Backend defines, `VTSDefine.asmdef` references & `VTS_INPUT_SYSTEM` symbol, scene `EventSystem` UI module, and config/fallback files.
+- **`Tools > VTS > Reset Import Popup Flag`**: Resets the one-time import flag so the Setup Checker opens again on the next editor refresh.
+
+---
+
+## Known Notes & Caveats
+
+A few current implementation details to be aware of when working with this codebase:
+
+- **Config file path resolution**: `InputSetting.Load()` and `GraphicSetting.Load()` currently build `FilePath` with `Path.Combine(Application.absoluteURL, ...)`. On desktop builds and in the Editor, `Application.absoluteURL` is typically empty, yielding a bare relative path. `InputSetting` already contains a `GetExeDirectoryConfigPath()` helper showing the intended `AppContext.BaseDirectory` / `Application.dataPath` approach.
+- **`GraphicSetting` is currently WIP**: It is not yet added inside `ConfigManager.Init()`, and its `TryApply` checks `parts[1]` instead of `parts[0]` when looking up the parameter name.
+- **`InputSetting.Dispose()`**: Currently unregisters `bind` and `unbind`, but not `sensitivity`.
+- **`unbind` validation**: Parses the key name with `Enum.Parse` directly; passing an unknown key name will throw an exception.
+- **Mouse wheel aliases**: `mwheelup` and `mwheeldown` map to `KeyCode.None` and are not yet polled by `VTSInput`.
+- **Two `game.config` files in this repo**: The project root `game.config` includes `sensitivity 1` and `bind "2" "spawn Sphere"`, while `Assets/VTS/game.config` matches `Assets/VTS/Resources/game.txt`.
+
+---
+
+## Third-Party Assets & Attribution
+
+The font included under `Fonts/` is a **third-party asset** and was not created as part of VTS:
+
+- **Font:** **Conti Neue 2P** (version 1.0.1)
+  - **Author:** Mptra (`t0kri` / `@t0klr`) — [l.t0kri.com](https://l.t0kri.com/) · [x.com/t0klr](https://x.com/t0klr)
+  - **Copyright:** © 2025, Mptra (`t0kri`), with Reserved Font Name `"Conti Neue"`
+  - **Based on:**
+    - **Press Start 2P** — © 2012, CodeMan38 ([Google Fonts](https://fonts.google.com/specimen/Press+Start+2P))
+    - **Misaki Gothic Dai 2 (美咲ゴシック第2)** — © 2002–2021, horiharah ([littlelimit.net](http://littlelimit.net/misaki.htm))
+  - **License:** [SIL Open Font License, Version 1.1 (OFL-1.1)](http://scripts.sil.org/OFL)
+  - **License & Notes:** See [`OFL.txt`](Fonts/ContiNeue2P-otf-1.0.1/OFL.txt) and [`README.txt`](Fonts/ContiNeue2P-otf-1.0.1/README.txt).
+  - **Redistribution:** If you redistribute VTS or ship a build containing this font, keep `OFL.txt` and the copyright/attribution notices intact.
+
+---
+
+## Documentation Credit
+
+This README was drafted with assistance from **Gemini** (via Antigravity).
